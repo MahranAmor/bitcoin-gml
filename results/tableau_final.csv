@@ -1,0 +1,20 @@
+famille,modele,precision,rappel,f1_illicite
+1. Classique,RF AF,0.971,0.724,0.83
+1. Classique,RF AF + centralites,0.967,0.721,0.826
+1. Classique,RF LF + centralites,0.912,0.71,0.799
+1. Classique,RF LF,0.897,0.716,0.796
+1. Classique,RF centralites seules,0.043,0.012,0.019
+2. Embeddings,RF LF + DeepWalk,0.916,0.713,0.802
+2. Embeddings,RF LF + node2vec q=0.5 (DFS),0.918,0.712,0.802
+2. Embeddings,RF LF + node2vec q=2 (BFS),0.913,0.714,0.801
+2. Embeddings,RF DeepWalk,0.0,0.0,0.0
+2. Embeddings,RF node2vec q=0.5 (DFS),0.0,0.0,0.0
+2. Embeddings,RF node2vec q=2 (BFS),0.0,0.0,0.0
+3. GNN,GraphSAGE AF,0.798,0.595,0.679
+3. GNN,GraphSAGE LF,0.647,0.676,0.659
+3. GNN,GCN AF,0.82,0.537,0.648
+3. GNN,GAT AF,0.728,0.522,0.603
+3. GNN,GAT LF,0.494,0.629,0.553
+3. GNN,GCN LF,0.364,0.678,0.47
+4. Hybride,RF AF + emb GraphSAGE AF,0.977,0.717,0.827
+4. Hybride,RF LF + emb GraphSAGE AF,0.977,0.704,0.818
