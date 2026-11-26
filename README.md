@@ -10,7 +10,6 @@ Graph Machine Learning course project on the [Elliptic dataset](https://www.kagg
 | 04_gnn_gcn_sage_gat | GCN, GraphSAGE, GAT (5 seeds, Kaggle GPU) | GraphSAGE 0.679 ± 0.009 |
 | 05_hybride_final | GNN embeddings + RF, final comparison | LF + GraphSAGE emb 0.818 |
 
-Defense notes and expected questions: [SOUTENANCE.md](SOUTENANCE.md).
 
 ## Run
 ```

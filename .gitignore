@@ -5,3 +5,4 @@ kaggle/04/
 kaggle/run/runner.py
 results/*.npy
 results/*.log
+SOUTENANCE.md
