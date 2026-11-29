@@ -1,0 +1,9 @@
+Baseline RF AF | all: P 0.971 R 0.724 F1 0.830 | 35-42: P 0.982 R 0.854 F1 0.914 | 43-49: P 0.250 R 0.018 F1 0.033
+Self-train conf 0.99 x1 (+16850 pseudo, 896 illicit) | all: P 0.977 R 0.721 F1 0.830 | 35-42: P 0.987 R 0.851 F1 0.914 | 43-49: P 0.273 R 0.018 F1 0.033
+Self-train conf 0.99 x2 (+34964 pseudo, 981 illicit) | all: P 0.975 R 0.721 F1 0.829 | 35-42: P 0.985 R 0.851 F1 0.913 | 43-49: P 0.273 R 0.018 F1 0.033
+Self-train conf 0.95 x1 (+49438 pseudo, 1149 illicit) | all: P 0.976 R 0.722 F1 0.830 | 35-42: P 0.986 R 0.852 F1 0.914 | 43-49: P 0.273 R 0.018 F1 0.033
+Self-train conf 0.95 x2 (+74906 pseudo, 1196 illicit) | all: P 0.979 R 0.718 F1 0.829 | 35-42: P 0.989 R 0.848 F1 0.913 | 43-49: P 0.273 R 0.018 F1 0.033
+Self-train conf 0.9 x1 (+68356 pseudo, 1388 illicit) | all: P 0.979 R 0.722 F1 0.831 | 35-42: P 0.989 R 0.852 F1 0.915 | 43-49: P 0.273 R 0.018 F1 0.033
+Self-train conf 0.9 x2 (+92357 pseudo, 2693 illicit) | all: P 0.987 R 0.715 F1 0.829 | 35-42: P 0.995 R 0.844 F1 0.913 | 43-49: P 0.333 R 0.018 F1 0.034
+
+[process exited while detached; exit code unknown]

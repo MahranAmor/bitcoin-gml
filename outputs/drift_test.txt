@@ -1,0 +1,14 @@
+A  RF AF (baseline) | all: P 0.972 R 0.725 F1 0.830 | 35-42: P 0.982 R 0.856 F1 0.915 | 43-49: P 0.250 R 0.018 F1 0.033
+IsoForest AUC illicit vs licit: 35-42 0.127 | 43-49 0.482
+B  IsoF alone (top 1% weird) | all: P 0.000 R 0.000 F1 0.000 | 35-42: P 0.000 R 0.000 F1 0.000 | 43-49: P 0.000 R 0.000 F1 0.000
+A or B (top 1%) | all: P 0.515 R 0.725 F1 0.602 | 35-42: P 0.680 R 0.856 F1 0.758 | 43-49: P 0.008 R 0.018 F1 0.011
+   illicit missed by RF on test: 298, caught by B: 0 (post-43: 166 missed, 0 caught)
+B  IsoF alone (top 2% weird) | all: P 0.001 R 0.001 F1 0.001 | 35-42: P 0.002 R 0.001 F1 0.001 | 43-49: P 0.000 R 0.000 F1 0.000
+A or B (top 2%) | all: P 0.428 R 0.726 F1 0.539 | 35-42: P 0.605 R 0.857 F1 0.709 | 43-49: P 0.006 R 0.018 F1 0.008
+   illicit missed by RF on test: 298, caught by B: 1 (post-43: 166 missed, 0 caught)
+B  IsoF alone (top 5% weird) | all: P 0.002 R 0.003 F1 0.002 | 35-42: P 0.004 R 0.003 F1 0.003 | 43-49: P 0.000 R 0.000 F1 0.000
+A or B (top 5%) | all: P 0.319 R 0.728 F1 0.444 | 35-42: P 0.483 R 0.859 F1 0.618 | 43-49: P 0.004 R 0.018 F1 0.006
+   illicit missed by RF on test: 298, caught by B: 3 (post-43: 166 missed, 0 caught)
+C  RF retrained every step | all: P 0.989 R 0.722 F1 0.835 | 35-42: P 0.994 R 0.846 F1 0.914 | 43-49: P 0.692 R 0.053 F1 0.099
+
+[exited with code 0]

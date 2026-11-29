@@ -1,0 +1,22 @@
+RF LF                        train 1.000 | OOB 0.950 | val 0.959 | test 0.796 (35-42 0.889, 43-49 0.028)  7s
+RF AF                        train 1.000 | OOB 0.959 | val 0.971 | test 0.830 (35-42 0.914, 43-49 0.033)  10s
+RF centralites seules        train 0.974 | OOB 0.680 | val 0.077 | test 0.019 (35-42 0.019, 43-49 0.018)  5s
+RF emb GraphSAGE AF seul     train 1.000 | OOB 0.932 | val 0.953 | test 0.608 (35-42 0.680, 43-49 0.012)  8s
+RF LF + emb GraphSAGE AF     train 1.000 | OOB 0.951 | val 0.977 | test 0.817 (35-42 0.901, 43-49 0.033)  12s
+RF AF + emb GraphSAGE AF     train 1.000 | OOB 0.954 | val 0.973 | test 0.828 (35-42 0.912, 43-49 0.033)  15s
+
+                  modele  train   oob  val_30_34  test  test_35_42  test_43_49  importance_emb  ecart_train_oob  ecart_val_test35_42  ecart_35_42_vs_43_49
+                   RF LF  1.000 0.950      0.959 0.796       0.889       0.028             NaN            0.050                0.070                 0.861
+                   RF AF  1.000 0.959      0.971 0.830       0.914       0.033             NaN            0.041                0.057                 0.881
+   RF centralites seules  0.974 0.680      0.077 0.019       0.019       0.018             NaN            0.294                0.058                 0.001
+RF emb GraphSAGE AF seul  1.000 0.932      0.953 0.608       0.680       0.012           1.000            0.068                0.273                 0.668
+RF LF + emb GraphSAGE AF  1.000 0.951      0.977 0.817       0.901       0.033           0.302            0.049                0.076                 0.868
+RF AF + emb GraphSAGE AF  1.000 0.954      0.973 0.828       0.912       0.033           0.232            0.046                0.061                 0.879
+
+GNN (notebook 04), F1 validation 30-34 vs test 35-49:
+  GAT AF         val 0.842 | test 0.592 | mean per-step F1 35-42 0.615, 43-49 0.061
+  GAT LF         val 0.791 | test 0.549 | mean per-step F1 35-42 0.613, 43-49 0.031
+  GCN AF         val 0.832 | test 0.650 | mean per-step F1 35-42 0.678, 43-49 0.008
+  GCN LF         val 0.774 | test 0.486 | mean per-step F1 35-42 0.595, 43-49 0.023
+  GraphSAGE AF   val 0.900 | test 0.692 | mean per-step F1 35-42 0.745, 43-49 0.024
+  GraphSAGE LF   val 0.880 | test 0.624 | mean per-step F1 35-42 0.711, 43-49 0.022
