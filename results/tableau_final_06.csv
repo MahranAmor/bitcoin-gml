@@ -1,0 +1,21 @@
+famille,modele,precision,rappel,f1_illicite,F1 moyen par pas 35-42,F1 moyen par pas 43-49
+1. Classique,RF AF,0.971,0.724,0.83,0.903,0.086
+1. Classique,RF AF + centralites,0.967,0.721,0.826,0.903,0.085
+1. Classique,RF LF + centralites,0.912,0.71,0.799,0.878,0.068
+1. Classique,RF LF,0.897,0.716,0.796,0.872,0.058
+1. Classique,RF centralites seules,0.043,0.012,0.019,0.023,0.016
+2. Embeddings,RF LF + DeepWalk,0.916,0.713,0.802,0.88,0.052
+2. Embeddings,RF LF + node2vec q=0.5 (DFS),0.918,0.712,0.802,0.879,0.068
+2. Embeddings,RF LF + node2vec q=2 (BFS),0.913,0.714,0.801,0.877,0.059
+2. Embeddings,RF DeepWalk,0.0,0.0,0.0,0.0,0.0
+2. Embeddings,RF node2vec q=0.5 (DFS),0.0,0.0,0.0,0.0,0.0
+2. Embeddings,RF node2vec q=2 (BFS),0.0,0.0,0.0,0.0,0.0
+3. GNN,GraphSAGE AF,0.796,0.615,0.692,0.745,0.024
+3. GNN,GCN AF,0.814,0.542,0.65,0.678,0.008
+3. GNN,GraphSAGE LF,0.589,0.681,0.624,0.711,0.022
+3. GNN,GAT AF,0.696,0.523,0.592,0.615,0.061
+3. GNN,GAT LF,0.5,0.609,0.549,0.613,0.031
+3. GNN,GCN LF,0.385,0.666,0.486,0.595,0.023
+4. Hybride,RF AF + emb GraphSAGE AF,0.977,0.717,0.827,0.897,0.086
+4. Hybride,RF LF + emb GraphSAGE AF,0.977,0.704,0.818,0.887,0.086
+5. Propagation de labels,RF AF + LP lissage,0.981,0.722,0.832,0.91,0.086

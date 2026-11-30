@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elliptic Graph Explorer</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="data.js"></script>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#272b35; --text:#e6e8ee; --muted:#8b91a0;
+          --ill:#e5484d; --lic:#3e9bd6; --unk:#5b6270; --fn:#ffb224; --fp:#b37feb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.45 system-ui, Segoe UI, sans-serif; background:var(--bg); color:var(--text);
+         display:grid; grid-template-columns: 300px 1fr; height:100vh; overflow:hidden; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow-y:auto; }
+  h1 { font-size:16px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:14px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 0 6px; }
+  .row { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  input[type=range] { flex:1; accent-color: var(--lic); }
+  .stepnum { font-size:22px; font-weight:600; font-variant-numeric: tabular-nums; min-width:34px; }
+  .badge { font-size:11px; padding:2px 7px; border-radius:10px; background:#262a33; color:var(--muted); }
+  .badge.test { background:#3a2a10; color:var(--fn); }
+  .badge.drift { background:#3a1416; color:var(--ill); }
+  .btns { display:flex; gap:4px; }
+  button { background:#232731; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 9px; cursor:pointer; font:inherit; }
+  button:hover { border-color:#3b4150; }
+  button.on { background:#2b3b52; border-color:var(--lic); }
+  button:disabled { opacity:.4; cursor:default; }
+  label { display:flex; align-items:center; gap:7px; cursor:pointer; margin:4px 0; }
+  .legend div { display:flex; align-items:center; gap:8px; margin:3px 0; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
+  .ring { background:transparent !important; border:2px solid; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  td { padding:2px 0; } td:last-child { text-align:right; }
+  .muted { color:var(--muted); }
+  input[type=text] { width:100%; background:#0f1115; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:5px 8px; font:inherit; }
+  main { position:relative; }
+  canvas { display:block; width:100%; height:100%; cursor:grab; }
+  #hint { position:absolute; bottom:10px; right:14px; color:var(--muted); font-size:12px; }
+  #busy { position:absolute; top:12px; right:14px; color:var(--muted); font-size:12px; }
+  .note { font-size:12px; color:var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Elliptic Graph Explorer</h1>
+  <div class="sub">203,769 Bitcoin transactions, 49 time steps</div>
+
+  <h2>Time step</h2>
+  <div class="row"><span class="stepnum" id="stepNum">1</span>
+    <input type="range" id="step" min="1" max="49" value="1">
+  </div>
+  <div class="row"><span class="badge" id="split">train</span><span class="badge drift" id="drift" hidden>after dark market shutdown</span></div>
+  <div class="btns" style="margin-top:6px"><button id="prev">&#8592;</button><button id="next">&#8594;</button></div>
+
+  <h2>View</h2>
+  <div class="btns"><button id="mLabel" class="on">True labels</button><button id="mPred">RF result</button></div>
+  <label><input type="checkbox" id="focus"> Illicit neighbourhoods only</label>
+  <label><input type="checkbox" id="hideUnk"> Hide unknown nodes</label>
+
+  <h2>Legend</h2>
+  <div class="legend" id="legend"></div>
+
+  <h2>This step</h2>
+  <table id="stats"></table>
+
+  <h2>Selected transaction</h2>
+  <input type="text" id="search" placeholder="Search txId and press Enter">
+  <div id="sel" class="note">Click a node.</div>
+</aside>
+<main>
+  <canvas id="cv"></canvas>
+  <div id="busy"></div>
+  <div id="hint">scroll to zoom, drag to pan, click a node</div>
+</main>
+<script>
+const C = { ill:'#e5484d', lic:'#3e9bd6', unk:'#5b6270', fn:'#ffb224', fp:'#b37feb' };
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W, H, dpr = window.devicePixelRatio || 1;
+let step = 1, mode = 'label', sel = null, transform = d3.zoomIdentity;
+let G = null, sim = null; const cache = {};
+
+function resize() {
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; draw();
+}
+window.addEventListener('resize', resize);
+
+function build(t) {
+  if (cache[t]) return cache[t];
+  const d = DATA[t], n = d.id.length;
+  const nodes = d.id.map((id, i) => ({ i, id, lab: d.y[i], p: d.p[i], nb: [] }));
+  const links = [];
+  for (let k = 0; k < d.e.length; k += 2) {
+    const a = nodes[d.e[k]], b = nodes[d.e[k + 1]];
+    links.push({ source: a, target: b }); a.nb.push(b); b.nb.push(a);
+  }
+  return cache[t] = { nodes, links, laidOut: false };
+}
+
+function visibleSet() {
+  const focus = document.getElementById('focus').checked, hideUnk = document.getElementById('hideUnk').checked;
+  let keep = null;
+  if (focus) { keep = new Set(); G.nodes.forEach(n => { if (n.lab === 1) { keep.add(n); n.nb.forEach(m => keep.add(m)); } }); }
+  return n => (!keep || keep.has(n)) && (!hideUnk || n.lab !== -1);
+}
+
+function colour(n) {
+  if (mode === 'pred' && n.p !== -1) {
+    if (n.lab === 1) return n.p === 1 ? C.ill : C.fn;
+    return n.p === 1 ? C.fp : C.lic;
+  }
+  return n.lab === 1 ? C.ill : n.lab === 0 ? C.lic : C.unk;
+}
+
+function draw() {
+  if (!G) return;
+  const vis = visibleSet();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.translate(transform.x, transform.y); ctx.scale(transform.k, transform.k);
+  const k = transform.k, nbSet = sel ? new Set(sel.nb) : null;
+  // edges
+  ctx.lineWidth = 0.6 / k; ctx.strokeStyle = sel ? 'rgba(140,150,170,0.06)' : 'rgba(140,150,170,0.18)';
+  ctx.beginPath();
+  for (const l of G.links) if (vis(l.source) && vis(l.target)) { ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); }
+  ctx.stroke();
+  if (sel) {
+    ctx.lineWidth = 1.4 / k; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath();
+    for (const m of sel.nb) { ctx.moveTo(sel.x, sel.y); ctx.lineTo(m.x, m.y); } ctx.stroke();
+  }
+  // nodes: unknown first, then licit, then illicit on top
+  const order = [-1, 0, 1];
+  for (const cls of order) for (const n of G.nodes) {
+    if (n.lab !== cls || !vis(n)) continue;
+    const dim = sel && n !== sel && !nbSet.has(n);
+    const r = (n.lab === 1 ? 3.2 : n.lab === 0 ? 2.4 : 1.8) / Math.sqrt(k) * 1.4;
+    ctx.globalAlpha = dim ? 0.15 : (n.lab === -1 ? 0.55 : 1);
+    ctx.fillStyle = colour(n);
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (sel) { ctx.lineWidth = 2 / k; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(sel.x, sel.y, 7 / Math.sqrt(k), 0, 6.2832); ctx.stroke(); }
+}
+
+function load(t) {
+  step = t; sel = null;
+  document.getElementById('step').value = t; document.getElementById('stepNum').textContent = t;
+  const test = t >= 35, sp = document.getElementById('split');
+  sp.textContent = test ? 'test' : (t >= 30 ? 'train (GNN validation)' : 'train');
+  sp.className = 'badge' + (test ? ' test' : '');
+  document.getElementById('drift').hidden = t < 43;
+  document.getElementById('mPred').disabled = !test;
+  if (!test && mode === 'pred') setMode('label');
+  if (sim) sim.stop();
+  G = build(t);
+  stats(); legend(); showSel();
+  transform = d3.zoomIdentity.translate(W / 2, H / 2).scale(0.9);
+  d3.select(cv).call(zoom.transform, transform);
+  if (G.laidOut) { draw(); return; }
+  document.getElementById('busy').textContent = 'laying out ' + G.nodes.length.toLocaleString() + ' nodes...';
+  sim = d3.forceSimulation(G.nodes)
+    .force('link', d3.forceLink(G.links).distance(8).strength(0.7))
+    .force('charge', d3.forceManyBody().strength(-6).distanceMax(120).theta(1.2))
+    .force('x', d3.forceX().strength(0.03)).force('y', d3.forceY().strength(0.03))
+    .alphaDecay(0.04)
+    .on('tick', draw)
+    .on('end', () => { G.laidOut = true; document.getElementById('busy').textContent = ''; });
+}
+
+function stats() {
+  const ns = G.nodes, cnt = { 1: 0, 0: 0, '-1': 0 };
+  ns.forEach(n => cnt[n.lab]++);
+  let illNb = 0, illNbIll = 0;
+  ns.forEach(n => { if (n.lab === 1) n.nb.forEach(m => { illNb++; if (m.lab === 1) illNbIll++; }); });
+  let rows = `<tr><td>Nodes</td><td>${ns.length.toLocaleString()}</td></tr>
+    <tr><td>Edges</td><td>${G.links.length.toLocaleString()}</td></tr>
+    <tr><td><span class="dot" style="background:${C.ill}"></span> Illicit</td><td>${cnt[1]}</td></tr>
+    <tr><td><span class="dot" style="background:${C.lic}"></span> Licit</td><td>${cnt[0]}</td></tr>
+    <tr><td><span class="dot" style="background:${C.unk}"></span> Unknown</td><td>${cnt[-1]}</td></tr>
+    <tr><td class="muted">Illicit share of illicit nodes' neighbours</td><td>${illNb ? (100 * illNbIll / illNb).toFixed(1) + '%' : 'n/a'}</td></tr>`;
+  if (step >= 35) {
+    let tp = 0, fn = 0, fp = 0;
+    ns.forEach(n => { if (n.p === -1) return; if (n.lab === 1 && n.p === 1) tp++; else if (n.lab === 1) fn++; else if (n.p === 1) fp++; });
+    const f1 = tp ? 2 * tp / (2 * tp + fn + fp) : 0;
+    rows += `<tr><td colspan="2" style="padding-top:8px" class="muted">RF on AF (trained on steps 1 to 34)</td></tr>
+      <tr><td>Caught / missed / false alarms</td><td>${tp} / ${fn} / ${fp}</td></tr>
+      <tr><td>F1 illicit, this step</td><td><b>${f1.toFixed(3)}</b></td></tr>`;
+  }
+  document.getElementById('stats').innerHTML = rows;
+}
+
+function legend() {
+  const L = document.getElementById('legend');
+  L.innerHTML = mode === 'pred'
+    ? `<div><span class="dot" style="background:${C.ill}"></span>Illicit, caught by RF</div>
+       <div><span class="dot" style="background:${C.fn}"></span>Illicit, missed by RF</div>
+       <div><span class="dot" style="background:${C.fp}"></span>Licit, false alarm</div>
+       <div><span class="dot" style="background:${C.lic}"></span>Licit, correct</div>
+       <div><span class="dot" style="background:${C.unk}"></span>Unknown (not scored)</div>`
+    : `<div><span class="dot" style="background:${C.ill}"></span>Illicit (2%)</div>
+       <div><span class="dot" style="background:${C.lic}"></span>Licit (21%)</div>
+       <div><span class="dot" style="background:${C.unk}"></span>Unknown (77%)</div>`;
+}
+
+const LAB = { 1: 'illicit', 0: 'licit', '-1': 'unknown' };
+function showSel() {
+  const el = document.getElementById('sel');
+  if (!sel) { el.innerHTML = 'Click a node.'; return; }
+  const c = { 1: 0, 0: 0, '-1': 0 }; sel.nb.forEach(m => c[m.lab]++);
+  let res = '';
+  if (sel.p !== -1) res = `<tr><td>RF prediction</td><td>${LAB[sel.p]} ${sel.p === sel.lab ? '&#10003;' : '&#10007;'}</td></tr>`;
+  el.innerHTML = `<table>
+    <tr><td>txId</td><td>${sel.id}</td></tr>
+    <tr><td>Label</td><td><span class="dot" style="background:${colour(sel)}"></span> ${LAB[sel.lab]}</td></tr>${res}
+    <tr><td>Degree</td><td>${sel.nb.length}</td></tr>
+    <tr><td class="muted">neighbours illicit</td><td>${c[1]}</td></tr>
+    <tr><td class="muted">neighbours licit</td><td>${c[0]}</td></tr>
+    <tr><td class="muted">neighbours unknown</td><td>${c[-1]}</td></tr></table>`;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('mLabel').classList.toggle('on', m === 'label');
+  document.getElementById('mPred').classList.toggle('on', m === 'pred');
+  legend(); showSel(); draw();
+}
+
+const zoom = d3.zoom().scaleExtent([0.05, 40]).on('zoom', e => { transform = e.transform; draw(); });
+d3.select(cv).call(zoom);
+cv.addEventListener('click', e => {
+  if (!G) return;
+  const [x, y] = transform.invert([e.offsetX, e.offsetY]);
+  const vis = visibleSet(); let best = null, bd = (10 / transform.k) ** 2;
+  for (const n of G.nodes) { if (!vis(n)) continue; const d = (n.x - x) ** 2 + (n.y - y) ** 2; if (d < bd) { bd = d; best = n; } }
+  sel = best; showSel(); draw();
+});
+
+document.getElementById('step').addEventListener('input', e => load(+e.target.value));
+document.getElementById('prev').onclick = () => step > 1 && load(step - 1);
+document.getElementById('next').onclick = () => step < 49 && load(step + 1);
+document.getElementById('mLabel').onclick = () => setMode('label');
+document.getElementById('mPred').onclick = () => setMode('pred');
+document.getElementById('focus').onchange = draw;
+document.getElementById('hideUnk').onchange = draw;
+document.getElementById('search').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = +e.target.value.trim();
+  for (const t in DATA) { const i = DATA[t].id.indexOf(id); if (i >= 0) {
+    if (+t !== step) load(+t);
+    sel = G.nodes[i]; showSel(); draw(); return; } }
+  document.getElementById('sel').textContent = 'txId not found.';
+});
+
+resize(); load(1);
+</script>
+</body>
+</html>
