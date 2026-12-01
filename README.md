@@ -55,6 +55,6 @@ python -m venv .venv && .venv\Scripts\pip install pandas numpy scipy networkx sc
 ```
 To run the notebook on Kaggle: `python kaggle/make_runner.py notebooks/00_projet_complet.ipynb`, then `kaggle kernels push -p kaggle/run`.
 
-The dataset is CC BY-NC-ND and is not in this repository.
+The dataset is CC BY-NC-ND and is not in this repository. `viz/data.js` holds only its transaction ids, labels and links, for the demo: do not redistribute it.
 
 Authors: Mohamed Adam Ghorbel, Mahran Amor
