@@ -1,5 +1,5 @@
 """Packs a notebook into a Kaggle script kernel that executes it and saves the executed .ipynb.
-Usage: python kaggle/make_runner.py notebooks/04_gnn_gcn_sage_gat.ipynb"""
+Usage: python kaggle/make_runner.py notebooks/00_projet_complet.ipynb"""
 import base64, json, sys, os
 src = sys.argv[1]; name = os.path.basename(src)
 nb = json.load(open(src, encoding='utf-8'))
@@ -11,7 +11,7 @@ os.makedirs('kaggle/run', exist_ok=True)
 open('kaggle/run/runner.py', 'w').write(f'''import base64, subprocess, sys
 open("/kaggle/working/{name}", "wb").write(base64.b64decode("{blob}"))
 r = subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
-                    "--ExecutePreprocessor.timeout=7200", "--ExecutePreprocessor.kernel_name=python3",
+                    "--ExecutePreprocessor.timeout=25000", "--ExecutePreprocessor.kernel_name=python3",
                     "/kaggle/working/{name}"])
 sys.exit(r.returncode)
 ''')
